@@ -1,0 +1,20 @@
+{
+  "run_mode": "replay",
+  "fixture_fallback_ids": [
+    "D02",
+    "D03",
+    "D04",
+    "D05",
+    "D06",
+    "D07",
+    "D08",
+    "D09",
+    "D10",
+    "D11"
+  ],
+  "fixture_fallback_note": "The listed fixed synthetic demo statements used explicitly authored extraction fixtures after a Gemini quota error or replay cache miss. These are not represented as live LLM extractions.",
+  "gemini_or_cache_statement_ids": [
+    "D01"
+  ],
+  "quota_or_cache_fallback_activated": true
+}

@@ -1,0 +1,28 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+data/memorymesh.db
+data/memorymesh.db-wal
+data/memorymesh.db-shm
+repo_dump.txt
+pytest_output.txt
+
+# Exclude the older nested project copy
+/MemoryMesh-SNH26/
+
+# Exclude all local environment files except the example
+.env.*
+!.env.example
+
+# Exclude SQLite database and runtime files
+data/*.db
+data/*.db-wal
+data/*.db-shm
+
+# Internal development notes - not part of public submission
+/BUILD_STATUS.md
+/DEMO_QUOTA_FIX_NOTES.md
+/PATCH-INSTRUCTIONS.txt
+/UI_REFRESH_NOTES.md

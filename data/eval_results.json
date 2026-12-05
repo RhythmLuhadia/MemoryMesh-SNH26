@@ -1,0 +1,247 @@
+{
+  "evaluation_type": "small_hand_labelled_prototype_evaluation",
+  "curated_demo_fixture_ids": [
+    "D02",
+    "D03",
+    "D04",
+    "D05",
+    "D06",
+    "D07",
+    "D08",
+    "D09",
+    "D10",
+    "D11"
+  ],
+  "demo_decision_expected_count": 11,
+  "demo_decision_actual_count": 11,
+  "demo_decision_correct": 11,
+  "demo_decision_accuracy": 1.0,
+  "demo_decision_details": [
+    {
+      "index": 1,
+      "expected": [
+        "ADD",
+        "NO_RELATED_MEMORY"
+      ],
+      "actual": [
+        "ADD",
+        "NO_RELATED_MEMORY"
+      ],
+      "correct": true
+    },
+    {
+      "index": 2,
+      "expected": [
+        "ADD",
+        "NO_RELATED_MEMORY"
+      ],
+      "actual": [
+        "ADD",
+        "NO_RELATED_MEMORY"
+      ],
+      "correct": true
+    },
+    {
+      "index": 3,
+      "expected": [
+        "REPLACE",
+        "EXPLICIT_TEMPORAL_UPDATE"
+      ],
+      "actual": [
+        "REPLACE",
+        "EXPLICIT_TEMPORAL_UPDATE"
+      ],
+      "correct": true
+    },
+    {
+      "index": 4,
+      "expected": [
+        "COEXIST",
+        "DIFFERENT_CONTEXT"
+      ],
+      "actual": [
+        "COEXIST",
+        "DIFFERENT_CONTEXT"
+      ],
+      "correct": true
+    },
+    {
+      "index": 5,
+      "expected": [
+        "ADD",
+        "NO_RELATED_MEMORY"
+      ],
+      "actual": [
+        "ADD",
+        "NO_RELATED_MEMORY"
+      ],
+      "correct": true
+    },
+    {
+      "index": 6,
+      "expected": [
+        "MODIFY",
+        "EXPLICIT_CORRECTION"
+      ],
+      "actual": [
+        "MODIFY",
+        "EXPLICIT_CORRECTION"
+      ],
+      "correct": true
+    },
+    {
+      "index": 7,
+      "expected": [
+        "ADD",
+        "NO_RELATED_MEMORY"
+      ],
+      "actual": [
+        "ADD",
+        "NO_RELATED_MEMORY"
+      ],
+      "correct": true
+    },
+    {
+      "index": 8,
+      "expected": [
+        "COEXIST",
+        "CONFLICTING_CLAIMS"
+      ],
+      "actual": [
+        "COEXIST",
+        "CONFLICTING_CLAIMS"
+      ],
+      "correct": true
+    },
+    {
+      "index": 9,
+      "expected": [
+        "REJECT",
+        "UNSUPPORTED_HEDGED"
+      ],
+      "actual": [
+        "REJECT",
+        "UNSUPPORTED_HEDGED"
+      ],
+      "correct": true
+    },
+    {
+      "index": 10,
+      "expected": [
+        "REJECT",
+        "DUPLICATE"
+      ],
+      "actual": [
+        "REJECT",
+        "DUPLICATE"
+      ],
+      "correct": true
+    },
+    {
+      "index": 11,
+      "expected": [
+        "COEXIST",
+        "HISTORICAL_BACKFILL"
+      ],
+      "actual": [
+        "COEXIST",
+        "HISTORICAL_BACKFILL"
+      ],
+      "correct": true
+    }
+  ],
+  "question_count": 9,
+  "memorymesh_correct": 9,
+  "memorymesh_question_accuracy": 1.0,
+  "baseline_correct": 2,
+  "baseline_question_accuracy": 0.2222222222222222,
+  "memorymesh_answer_latency_median_ms": 0.7536000048276037,
+  "memorymesh_answer_latency_p95_ms": 0.9605000086594373,
+  "llm_live_telemetry": {
+    "prompt_tokens": 0,
+    "output_tokens": 0,
+    "live_call_count": 0,
+    "live_latency_median_ms": null,
+    "live_latency_p95_ms": null
+  },
+  "details": [
+    {
+      "question": "What Python version does Server A run in production now?",
+      "expected": "Python 3.12",
+      "actual_status": "CURRENT",
+      "actual": [
+        "Python 3.12"
+      ],
+      "correct": true
+    },
+    {
+      "question": "What Python version did Server A run in production in February 2026?",
+      "expected": "Python 3.10",
+      "actual_status": "HISTORICAL",
+      "actual": [
+        "Python 3.10"
+      ],
+      "correct": true
+    },
+    {
+      "question": "What Python version does Server A run in staging?",
+      "expected": "Python 3.11",
+      "actual_status": "CURRENT",
+      "actual": [
+        "Python 3.11"
+      ],
+      "correct": true
+    },
+    {
+      "question": "What Python version does Server B run?",
+      "expected": "DISPUTED",
+      "actual_status": "DISPUTED",
+      "actual": [
+        "Python 3.9",
+        "Python 3.11"
+      ],
+      "correct": true
+    },
+    {
+      "question": "Where is Server A located?",
+      "expected": "Mumbai Data Centre 2",
+      "actual_status": "CURRENT",
+      "actual": [
+        "Mumbai Data Centre 2"
+      ],
+      "correct": true
+    },
+    {
+      "question": "How much disk space does Server A have?",
+      "expected": "UNKNOWN",
+      "actual_status": "UNKNOWN",
+      "actual": [],
+      "correct": true
+    },
+    {
+      "question": "What Python version did Server A run in production in 2025?",
+      "expected": "Python 3.9",
+      "actual_status": "HISTORICAL",
+      "actual": [
+        "Python 3.9"
+      ],
+      "correct": true
+    },
+    {
+      "question": "Which memories need review?",
+      "expected": "M002",
+      "actual_status": "NEEDS_REVIEW",
+      "actual": [
+        "deployed on Server A"
+      ],
+      "correct": true
+    },
+    {
+      "question": "What Python version did Server A run in production in 2024?",
+      "expected": "UNKNOWN",
+      "actual_status": "UNKNOWN",
+      "actual": [],
+      "correct": true
+    }
+  ]
+}
