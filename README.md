@@ -21,7 +21,7 @@ MemoryMesh turns incoming statements into atomic facts, compares them against st
 - Streamlit interface with five pages: Chat, Conflict Center, Memory Explorer, Graph and Timeline, and Evaluation.
 - Ask results are cleared before each new query so a failed historical lookup cannot leave a previous answer visible as if it belonged to the new question.
 - Predicate aliases are normalized against stored predicates during extraction and retrieval (for example, `runtime_version` maps to the existing `runs` predicate, and `location` maps to `located_in`).
-- The CLI synthetic demo has an explicitly labelled D02 fixture fallback for a missing replay cache or daily Gemini API quota exhaustion. This preserves the dependency scenario without claiming that D02 was extracted live by the model.
+- The CLI synthetic demo includes explicitly authored synthetic extraction fixtures for D02-D11. These are used when Gemini extraction is unavailable because of a quota error or replay cache miss. The fixture IDs and fallback note are recorded in data/demo_run_metadata.json; fixture extractions are not represented as live LLM outputs.
 - Fixed demo/evaluation questions use deterministic parsing against the stored predicate vocabulary, so the benchmark does not consume extra Gemini requests.
 
 ## Stack
@@ -78,7 +78,7 @@ The sidebar's **Load synthetic demo storyline** control resets the local databas
 ## CLI demo modes
 
 - `python -m memorymesh.cli record-demo` calls Gemini and records successful structured responses in `data/llm_cache.jsonl`.
-- `python -m memorymesh.cli demo` replays cached responses. A missing cache entry normally produces a clear `CacheMiss`; the one explicitly authored D02 dependency fixture is used only for the synthetic CLI storyline and is reported in `data/demo_run_metadata.json`.
+- `python -m memorymesh.cli demo` runs the synthetic storyline in replay mode. In the verified replay run, D01 was served from the replay cache, while D02-D11 used explicitly authored extraction fixtures because Gemini extraction was unavailable after a quota error or cache miss. The fallback IDs and explanatory note are recorded in `data/demo_run_metadata.json`; these are not live LLM extractions.
 - `python -m memorymesh.cli eval` runs the evaluation and saves structured output.
 
 ## Important limitations
