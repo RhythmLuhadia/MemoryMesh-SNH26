@@ -11,6 +11,7 @@ from .config import (
 )
 from .schemas import Decision, ExtractedFact, Memory, Source
 from .temporal import parse_partial_date
+from .contexts import compare_context as _compare_context
 
 
 def _norm(value: str) -> str:
@@ -18,15 +19,8 @@ def _norm(value: str) -> str:
 
 
 def compare_context(a: dict, b: dict) -> str:
-    """Return same, different, or unclear using the SPEC's scope semantics."""
-    aa = {str(k).casefold(): str(v).casefold() for k, v in (a or {}).items()}
-    bb = {str(k).casefold(): str(v).casefold() for k, v in (b or {}).items()}
-    if aa == bb:
-        return "same"
-    shared = set(aa) & set(bb)
-    if any(aa[k] != bb[k] for k in shared):
-        return "different"
-    return "unclear"
+    """Compatibility wrapper for the shared case-insensitive scope comparator."""
+    return _compare_context(a, b)
 
 
 def _decision(operation: str, reason: str, explanation: str, targets=None,
@@ -117,52 +111,104 @@ def decide(fact: ExtractedFact, candidates: list[Memory], source: Source) -> Dec
 
     # D2: explicit correction. Never choose arbitrarily among multiple active conflicts.
     if fact.intent == "correction":
-        if len(current) == 1:
+        if len(current) == 1 and current[0].status == "ACTIVE":
             return _decision("MODIFY", "EXPLICIT_CORRECTION",
                              "The user explicitly corrected the single current same-scope memory; preserve its previous version.",
                              [current[0].memory_id])
-        if len(current) > 1:
+        if current:
             return _decision("COEXIST", "AMBIGUOUS_CORRECTION_TARGET",
-                             "Several conflicting current memories exist, and the correction does not identify which one is wrong.",
+                             "The correction cannot safely resolve an already disputed or multiply conflicting current memory without clarification.",
                              [m.memory_id for m in current], True, "DISPUTED")
         # No current record: proceed to dated/undated handling below.
 
-    # D3: dated incoming fact.
+    # D3: dated incoming fact. Compare against the complete same-scope timeline,
+    # not only current records; a late-arriving fact must never close a newer
+    # interval at an earlier date.
     if fact.valid_from:
         incoming_date = parse_partial_date(fact.valid_from)
         dated = [(m, parse_partial_date(m.valid_from)) for m in same_scope if m.valid_from]
         unknown_open = [m for m in same_scope if m.valid_from is None and m.valid_to is None]
-        if unknown_open and not dated:
+
+        # Same start boundary: exact same value is additional evidence; a
+        # different value is a historical conflict, not a replacement.
+        same_start = [(m, d) for m, d in dated if d == incoming_date]
+        if same_start:
+            same_value = [m for m, _ in same_start if _norm(m.value) == _norm(fact.value)]
+            if same_value:
+                target = _ordered_by_recorded(same_value)[0]
+                return _decision("REJECT", "DUPLICATE",
+                                 "The same value already exists at this validity boundary; merge the new source as supporting provenance.",
+                                 [target.memory_id])
+            return _decision("COEXIST", "OVERLAPPING_CONFLICT",
+                             "A different value already exists at this exact validity boundary; preserve both claims for clarification.",
+                             [m.memory_id for m, _ in same_start], True, "DISPUTED")
+
+        # Any open-ended memory with unknown start prevents a safe timeline order.
+        if unknown_open:
             return _decision("COEXIST", "UNKNOWN_START_BACKFILL_AMBIGUITY",
                              "A current same-scope memory has an unknown start date, so the incoming dated value cannot safely be ordered against it.",
                              [m.memory_id for m in unknown_open], True, "DISPUTED")
 
+        # A date inside a closed historical interval is a correction/conflict
+        # within known history. Do not overwrite either historical or current facts.
+        historical_overlaps = []
+        for memory, start_date in dated:
+            # Any closed same-scope interval represents occupied history,
+            # regardless of its status label. Do not create a second fact
+            # inside it merely because a legacy row has a non-HISTORICAL status.
+            if memory.valid_to:
+                end_date = parse_partial_date(memory.valid_to)
+                if start_date <= incoming_date < end_date:
+                    historical_overlaps.append(memory)
+        if historical_overlaps:
+            return _decision("COEXIST", "OVERLAPPING_CONFLICT",
+                             "The incoming date falls inside an existing historical interval; preserve both claims pending clarification.",
+                             [m.memory_id for m in historical_overlaps], True, "DISPUTED")
+
         if dated:
-            earliest = min(d for _, d in dated)
-            if incoming_date < earliest:
-                if unknown_open:
-                    return _decision("COEXIST", "UNKNOWN_START_BACKFILL_AMBIGUITY",
-                                     "A stored same-scope memory has an unknown start date, so an earlier backfill could overlap it.",
-                                     [m.memory_id for m in unknown_open], True, "DISPUTED")
-                earliest_iso = min(m.valid_from for m, _ in dated)
+            earliest_date = min(d for _, d in dated)
+            if incoming_date < earliest_date:
+                earliest_iso = min((m.valid_from for m, _ in dated), key=parse_partial_date)
                 return _decision("COEXIST", "HISTORICAL_BACKFILL",
                                  "The incoming fact predates all known same-scope memories; store it as historical.",
                                  [m.memory_id for m, _ in dated], status="HISTORICAL", new_valid_to=earliest_iso)
 
         if not current:
+            # There is no open current fact. A new dated fact can be added, but
+            # it should remain historical if it precedes any later known record.
+            later_starts = [m.valid_from for m, d in dated if d > incoming_date]
+            if later_starts:
+                boundary = min(later_starts, key=parse_partial_date)
+                return _decision("COEXIST", "HISTORICAL_GAP_BACKFILL",
+                                 "The incoming fact fills a gap before a later known version and is stored as historical.",
+                                 [m.memory_id for m, d in dated if d > incoming_date],
+                                 status="HISTORICAL", new_valid_to=boundary)
             return _decision("ADD", "NO_CURRENT_MEMORY",
                              "Related records exist, but none is current; add this as a new active memory.", status="ACTIVE")
 
-        known_current_dates = [parse_partial_date(m.valid_from) for m in current if m.valid_from]
-        known_all_dates = sorted({d for _, d in dated})
-        if incoming_date in known_current_dates or any(
-            left < incoming_date < right for left, right in zip(known_all_dates, known_all_dates[1:])
-        ):
-            return _decision("COEXIST", "OVERLAPPING_CONFLICT",
-                             "The incoming fact overlaps an existing validity period; preserve both as disputed pending clarification.",
+        # Multiple current candidates are already disputed; never arbitrarily
+        # supersede one or more of them with a new dated statement.
+        if len(current) > 1 or any(memory.status == "DISPUTED" for memory in current):
+            return _decision("COEXIST", "AMBIGUOUS_TEMPORAL_TARGET",
+                             "The current same-scope state is disputed or has several candidates; the dated update cannot safely resolve it without clarification.",
                              [m.memory_id for m in current], True, "DISPUTED")
 
-        latest = max(current, key=lambda m: parse_partial_date(m.valid_from) or parse_partial_date("0001-01-01"))
+        current_memory = current[0]
+        current_start = parse_partial_date(current_memory.valid_from) if current_memory.valid_from else None
+        if current_start is None:
+            return _decision("COEXIST", "UNKNOWN_START_BACKFILL_AMBIGUITY",
+                             "The current memory has no known start date, so a dated update cannot safely close it.",
+                             [current_memory.memory_id], True, "DISPUTED")
+
+        if incoming_date < current_start:
+            # Incoming fact is earlier than current but not covered by a stored
+            # historical interval: preserve it as a bounded historical gap.
+            return _decision("COEXIST", "HISTORICAL_GAP_BACKFILL",
+                             "The incoming fact predates the current version but does not overlap known historical memory; store it as a bounded historical interval.",
+                             [current_memory.memory_id], status="HISTORICAL",
+                             new_valid_to=current_memory.valid_from)
+
+        latest = current_memory
         if source.reliability < latest.source_reliability - MATERIAL_RELIABILITY_GAP:
             return _decision("COEXIST", "LOWER_RELIABILITY_UPDATE",
                              "The later-dated claim comes from a materially less reliable source; retain both pending confirmation.",
@@ -174,12 +220,24 @@ def decide(fact: ExtractedFact, candidates: list[Memory], source: Source) -> Dec
     # D4: undated incoming fact.
     if fact.change_signal:
         latest = _ordered_by_recorded(current)[0] if current else None
+        if latest and latest.status == "DISPUTED":
+            return _decision("COEXIST", "AMBIGUOUS_CORRECTION_TARGET",
+                             "An undated change cannot automatically resolve a disputed current memory; preserve the claim and request clarification.",
+                             [m.memory_id for m in current], True, "DISPUTED")
         if latest and source.reliability < latest.source_reliability - MATERIAL_RELIABILITY_GAP:
             return _decision("COEXIST", "LOWER_RELIABILITY_UNDATED_UPDATE",
                              "The undated update is materially less reliable than the current memory; retain both for clarification.",
                              [m.memory_id for m in current], True, "DISPUTED")
         recorded_date = source.recorded_at[:10]
         if latest:
+            # A source recorded before the current fact's known start cannot
+            # safely be used as the replacement boundary. Keep both claims for
+            # clarification instead of letting the store create an inverted
+            # interval or silently backdate the current value.
+            if latest.valid_from and parse_partial_date(recorded_date) <= parse_partial_date(latest.valid_from):
+                return _decision("COEXIST", "UNDATED_UPDATE_PRECEDES_CURRENT_START",
+                                 "The undated change was recorded on or before the current memory's known start date; preserve both claims because no safe replacement boundary is available.",
+                                 [m.memory_id for m in current], True, "DISPUTED")
             return _decision("REPLACE", "UPDATE_UNDATED",
                              "The statement explicitly signals a change but gives no valid date; recording date is used as an estimated boundary.",
                              [m.memory_id for m in current], status="ACTIVE",

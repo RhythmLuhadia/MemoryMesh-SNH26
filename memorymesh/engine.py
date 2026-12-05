@@ -13,7 +13,7 @@ from .predicate_utils import canonical_predicate
 from .qa import ask as answer_question
 from .resolver import decide
 from .schemas import ExtractedFact, Source
-from .store import apply, fetch_candidates
+from .store import apply, fetch_candidates, resolve_pending_dependencies
 
 
 class MemoryMeshEngine:
@@ -59,9 +59,20 @@ class MemoryMeshEngine:
         supply an explicitly authored fixture so the offline demo remains
         reproducible. The returned records identify that fallback.
         """
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("Input statement must be a non-empty string")
         recorded_at = recorded_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
         if source_type not in SOURCE_RELIABILITY:
             source_type = "third_party"
+        # Validate source metadata before extraction so malformed timestamps or
+        # blank content cannot bypass Pydantic through the extraction-failure path.
+        validated_source = Source(
+            source_type=source_type,
+            raw_text=text,
+            reliability=SOURCE_RELIABILITY[source_type],
+            recorded_at=recorded_at,
+        )
+        recorded_at = validated_source.recorded_at
         entities, predicates = self._known()
         extraction_mode = "gemini_or_cache"
         if force_curated_fixture:
@@ -85,23 +96,29 @@ class MemoryMeshEngine:
                     raise
                 else:
                     return [self._record_extraction_failure(text, source_type, recorded_at, str(exc))]
-        # Normalize both LLM-derived and curated fixture predicates against the
-        # predicates already present in this database. This also fixes dependency
-        # references when an extractor says runtime_version but storage uses runs.
-        facts = [fact.model_copy(update={
-            "predicate": canonical_predicate(fact.predicate, predicates) or fact.predicate,
-            "depends_on": [dependency.model_copy(update={
-                "predicate": canonical_predicate(dependency.predicate, predicates) or dependency.predicate
-            }) for dependency in fact.depends_on],
-        }) for fact in facts]
         results = []
         with connect(self.db_path) as conn:
-            for fact in facts:
+            for extracted_fact in facts:
                 source = Source(source_type=source_type, raw_text=text,
                                 reliability=SOURCE_RELIABILITY[source_type], recorded_at=recorded_at)
-                candidates = fetch_candidates(conn, fact.subject, fact.predicate)
-                decision = decide(fact, candidates, source)
-                result = apply(conn, decision, fact, source)
+                # Serialize the live predicate-vocabulary lookup as well as
+                # candidate-read -> decide -> write. This prevents same-batch or
+                # concurrent facts from using a stale alias list when a prior
+                # fact has just introduced a canonical predicate.
+                with transaction(conn):
+                    live_predicates = [row[0] for row in conn.execute(
+                        "SELECT DISTINCT predicate FROM memories"
+                    ).fetchall()]
+                    fact = extracted_fact.model_copy(update={
+                        "predicate": canonical_predicate(extracted_fact.predicate, live_predicates) or extracted_fact.predicate,
+                        "depends_on": [dependency.model_copy(update={
+                            "predicate": canonical_predicate(dependency.predicate, live_predicates) or dependency.predicate
+                        }) for dependency in extracted_fact.depends_on],
+                    })
+                    candidates = fetch_candidates(conn, fact.subject, fact.predicate)
+                    decision = decide(fact, candidates, source)
+                    result = apply(conn, decision, fact, source)
+                    resolve_pending_dependencies(conn)
                 result_data = result.model_dump()
                 if extraction_mode == "curated_demo_fixture":
                     result_data["extraction_mode"] = extraction_mode

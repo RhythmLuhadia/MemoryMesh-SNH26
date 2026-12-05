@@ -56,6 +56,31 @@ def parse_partial_date(value: str | None) -> date | None:
         raise ValueError(f"Invalid partial date: {value!r}. Use YYYY, YYYY-MM, YYYY-MM-DD, or a month and year such as February 2026.")
 
 
+
+def canonical_partial_date(value: str | None) -> str | None:
+    """Validate and normalize supported partial dates to ISO precision form."""
+    if value is None or not str(value).strip():
+        return None
+    raw = str(value).strip()
+    if re.fullmatch(r"\d{4}", raw):
+        parse_partial_date(raw)
+        return raw
+    if re.fullmatch(r"\d{4}-\d{2}", raw):
+        parse_partial_date(raw)
+        return raw
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):
+        parse_partial_date(raw)
+        return raw
+    # Human-readable month/year forms are month precision.
+    try:
+        parsed = parse_partial_date(raw)
+    except ValueError:
+        raise
+    if re.fullmatch(r"[A-Za-z]+\.?[,]?\s+\d{4}", raw):
+        return parsed.strftime("%Y-%m")
+    # Anything else accepted by date.fromisoformat is a full day.
+    return parsed.isoformat()
+
 def valid_at(memory, on_date: date | str) -> bool:
     """Valid-to is exclusive; unknown valid_from is treated as open in the past."""
     d = parse_partial_date(on_date) if isinstance(on_date, str) else on_date

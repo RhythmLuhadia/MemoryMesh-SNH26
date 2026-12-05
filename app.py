@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import sqlite3
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -20,7 +21,7 @@ import streamlit as st
 
 from memorymesh.config import CACHE_PATH, DB_PATH, load_settings
 from memorymesh.database import connect, init_db
-from memorymesh.demo_data import DEMO_STORYLINE
+from memorymesh.demo_runner import run_demo_storyline
 from memorymesh.engine import MemoryMeshEngine
 from memorymesh.evaluation import score_answers
 from memorymesh.graph import build_graph
@@ -56,24 +57,25 @@ def _json_load(value: str | None, fallback: Any = None) -> Any:
         return {} if fallback is None else fallback
 
 
-def _make_engine(mode: str, fixed_now: str) -> MemoryMeshEngine:
+def _make_engine(mode: str, fixed_now: str, db_path: str | Path = DB_PATH) -> MemoryMeshEngine:
     # A fresh client per Streamlit rerun keeps the selected live/replay mode explicit.
     client = LLMClient(
         api_key=settings.api_key,
         model=settings.model,
         mode=mode.lower(),
         cache_path=CACHE_PATH,
-        db_path=DB_PATH,
+        db_path=db_path,
     )
-    return MemoryMeshEngine(DB_PATH, client, fixed_now=fixed_now)
+    return MemoryMeshEngine(db_path, client, fixed_now=fixed_now)
 
 
-def _reset_database() -> None:
+def _reset_database(db_path: str | Path = DB_PATH) -> None:
+    db_path = Path(db_path)
     for suffix in ("", "-wal", "-shm"):
-        path = Path(str(DB_PATH) + suffix)
+        path = Path(str(db_path) + suffix)
         if path.exists():
             path.unlink()
-    init_db(DB_PATH)
+    init_db(db_path)
 
 
 def _query(sql: str, params: tuple = ()) -> list[sqlite3.Row]:
@@ -552,17 +554,25 @@ def _render_evaluation(engine: MemoryMeshEngine) -> None:
     if not results:
         st.caption("Run evaluation to populate measured results.")
         return
-    a, b, c = st.columns(3)
+    a, b, c, d = st.columns(4)
     decision_accuracy = results.get("demo_decision_accuracy")
-    a.metric("Decision accuracy", "Not measured" if decision_accuracy is None else f"{decision_accuracy:.1%}")
-    b.metric("MemoryMesh answer accuracy", f"{results.get('memorymesh_question_accuracy', 0):.1%}")
+    a.metric("Decision event match", "Not measured" if decision_accuracy is None else f"{decision_accuracy:.1%}")
+    b.metric("Strict question accuracy", f"{results.get('memorymesh_question_accuracy', 0):.1%}")
     baseline = results.get("baseline_question_accuracy")
     c.metric("Append-only baseline", "Not measured" if baseline is None else f"{baseline:.1%}")
-    st.caption("Decision accuracy is reported only when the stored event count matches the expected 11 demo decisions.")
+    state_accuracy = results.get("demo_state_accuracy")
+    d.metric("Persisted state checks", "Not measured" if state_accuracy is None else f"{results.get('demo_state_checks_passed', 0)}/{results.get('demo_state_check_count', 0)}")
+    st.caption(results.get("demo_decision_metric_definition", "Decision event matching is scored against the fixed synthetic storyline."))
+    st.caption(results.get("question_metric_definition", "Question answers are scored against the hand-labelled expected set."))
+    if results.get("baseline_metric_definition"):
+        st.caption("Baseline comparison: " + results["baseline_metric_definition"])
     decision_details = results.get("demo_decision_details", [])
     if decision_details:
         st.subheader("Expected vs actual decisions")
         st.dataframe(pd.DataFrame(decision_details), use_container_width=True, hide_index=True)
+    if results.get("demo_state_checks"):
+        st.subheader("Persisted memory-state checks")
+        st.dataframe(pd.DataFrame(results["demo_state_checks"]), use_container_width=True, hide_index=True)
     if results.get("details"):
         st.subheader("Question evaluation")
         st.dataframe(pd.DataFrame(results["details"]), use_container_width=True, hide_index=True)
@@ -575,9 +585,17 @@ def _render_evaluation(engine: MemoryMeshEngine) -> None:
     median_ms = telemetry.get("live_latency_median_ms")
     w.metric("Median live LLM latency", "Not measured" if median_ms is None else f"{median_ms:.0f} ms")
     if results.get("memorymesh_answer_latency_median_ms") is not None:
-        st.metric("Structured answer latency median (local retrieval)",
-                  f"{results['memorymesh_answer_latency_median_ms']:.2f} ms")
-    st.caption("LLM token/latency telemetry counts uncached live API calls only. Replay timings are not presented as live latency.")
+        p, q, r = st.columns(3)
+        p.metric("Structured answer median · local retrieval",
+                 f"{results['memorymesh_answer_latency_median_ms']:.2f} ms")
+        p95 = results.get("memorymesh_answer_latency_p95_ms")
+        q.metric("Nearest-rank p95 · local retrieval",
+                 "Not measured" if p95 is None else f"{p95:.2f} ms")
+        max_ms = results.get("memorymesh_answer_latency_max_ms")
+        r.metric("Maximum observed · local retrieval",
+                 "Not measured" if max_ms is None else f"{max_ms:.2f} ms")
+        st.caption(f"Local retrieval sample count: {results.get('memorymesh_answer_latency_sample_count', 0)}. {results.get('latency_percentile_method', '')}")
+    st.caption("LLM token/latency telemetry counts uncached live API calls only. Replay timings are local retrieval measurements, not end-to-end Gemini latency.")
 
 
 # Sidebar and runtime selection. Advanced controls stay tucked away to keep the workspace focused.
@@ -585,7 +603,9 @@ st.sidebar.markdown(
     "<div class='mm-brand'><div class='mm-brand-mark'>✳</div><div><div class='mm-brand-name'>MemoryMesh</div><div class='mm-brand-sub'>Conflict-aware AI memory</div></div></div><div class='mm-side-label'>Workspace</div>",
     unsafe_allow_html=True,
 )
-mode_default = "Live" if settings.api_key and settings.model else settings.llm_mode.capitalize()
+# Respect the explicit .env setting. Credentials being present does not mean
+# the user intended to make live API calls (and may be rate-limited).
+mode_default = settings.llm_mode.capitalize()
 mode_default = mode_default if mode_default in {"Live", "Replay"} else "Replay"
 fixed_now_default = settings.fixed_now or date.today().isoformat()
 try:
@@ -601,7 +621,7 @@ mode = mode_label.lower()
 fixed_now = fixed_now_date.isoformat()
 api_configured = bool(settings.api_key and settings.model)
 st.sidebar.markdown(
-    f"<div class='mm-status-card'><div class='mm-status-row'><span class='mm-status-key'>Runtime</span><span class='mm-status-value'><span class='mm-dot'></span>{mode_label}</span></div><div class='mm-status-row'><span class='mm-status-key'>Model</span><span class='mm-status-value'>{html.escape(settings.model or 'Not set')}</span></div><div class='mm-status-row'><span class='mm-status-key'>API access</span><span class='mm-status-value'>{'Ready' if api_configured else 'Not configured'}</span></div><div class='mm-status-row'><span class='mm-status-key'>Storage</span><span class='mm-status-value'>Local SQLite</span></div></div>",
+    f"<div class='mm-status-card'><div class='mm-status-row'><span class='mm-status-key'>Runtime</span><span class='mm-status-value'><span class='mm-dot'></span>{mode_label}</span></div><div class='mm-status-row'><span class='mm-status-key'>Model</span><span class='mm-status-value'>{html.escape(settings.model or 'Not set')}</span></div><div class='mm-status-row'><span class='mm-status-key'>API access</span><span class='mm-status-value'>{'Configured' if api_configured else 'Not configured'}</span></div><div class='mm-status-row'><span class='mm-status-key'>Storage</span><span class='mm-status-value'>Local SQLite</span></div></div>",
     unsafe_allow_html=True,
 )
 if mode == "live" and not api_configured:
@@ -618,33 +638,66 @@ if "nav_choice" not in st.session_state:
 selected_label = st.sidebar.radio("", list(page_labels.keys()), key="nav_choice", label_visibility="collapsed")
 page = page_labels[selected_label]
 with st.sidebar.expander("Demo & data controls", expanded=False):
-    st.caption("Synthetic scenarios D01–D11. Loading the storyline resets the local database.")
+    st.caption("Synthetic scenarios D01–D11. Loading builds a staging database first and replaces the active demo only after all scenarios succeed.")
     if st.button("Load demo storyline", type="primary", use_container_width=True,
-                 help="Resets the local database and runs D01–D11 through the selected LLM mode."):
+                 help="Builds D01–D11 in a temporary database, using the documented fixture fallback if the cache/API is unavailable."):
         if mode == "live" and not api_configured:
             st.error("Configure your Gemini API key and model in .env first.")
         else:
+            staging_db = DB_PATH.with_name(DB_PATH.stem + ".staging" + DB_PATH.suffix)
+            staging_metadata = DB_PATH.parent / (DB_PATH.stem + ".demo_run_metadata.staging.json")
+            final_metadata = DB_PATH.parent / "demo_run_metadata.json"
+            progress = None
             try:
-                _reset_database()
-                engine_for_demo = _make_engine(mode, fixed_now)
-                progress = st.progress(0, text="Loading demo storyline…")
-                summary = []
-                for index, item in enumerate(DEMO_STORYLINE, start=1):
-                    results = engine_for_demo.ingest(item["text"], item["source_type"], recorded_at=f"{fixed_now}T10:00:00+00:00")
-                    summary.append({"id": item["id"], "results": results})
-                    progress.progress(index / len(DEMO_STORYLINE), text=f"Processed {item['id']} · {index}/{len(DEMO_STORYLINE)}")
+                _reset_database(staging_db)
+                engine_for_demo = _make_engine(mode, fixed_now, staging_db)
+                progress = st.progress(0, text="Loading demo storyline into staging database…")
+
+                def update_progress(index, total, scenario_id):
+                    progress.progress(index / total, text=f"Processed {scenario_id} · {index}/{total}")
+
+                summary, metadata = run_demo_storyline(
+                    engine_for_demo, mode=mode, fixed_now=fixed_now,
+                    metadata_path=staging_metadata, on_progress=update_progress,
+                )
+                # Ensure SQLite has checkpointed all WAL data before replacing the
+                # active database. A failed staging run leaves the previous demo intact.
+                with connect(staging_db) as staging_conn:
+                    staging_conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+                for suffix in ("-wal", "-shm"):
+                    sidecar = Path(str(staging_db) + suffix)
+                    if sidecar.exists():
+                        sidecar.unlink()
+                for suffix in ("-wal", "-shm"):
+                    sidecar = Path(str(DB_PATH) + suffix)
+                    if sidecar.exists():
+                        sidecar.unlink()
+                os.replace(staging_db, DB_PATH)
+                os.replace(staging_metadata, final_metadata)
+                stale_eval = DB_PATH.parent / "eval_results.json"
+                if stale_eval.exists():
+                    stale_eval.unlink()
                 st.session_state["demo_summary"] = summary
                 for key in ("last_ingest_results", "last_answer", "evaluation_results"):
                     st.session_state.pop(key, None)
                 progress.empty()
-                extraction_failures = [item for item in summary if any(result.get("reason_code") == "EXTRACTION_FAILED" for result in item["results"])]
-                if extraction_failures:
-                    st.warning(f"Completed with {len(extraction_failures)} extraction failure(s). Inspect the ledger.")
+                fixture_ids = metadata.get("fixture_fallback_ids", [])
+                if fixture_ids:
+                    st.warning(
+                        "Demo loaded with explicitly authored synthetic extraction fixtures for "
+                        + ", ".join(fixture_ids)
+                        + ". These scenarios are not represented as live Gemini extractions."
+                    )
                 else:
-                    st.success("Demo storyline processed. Review the decisions before presenting.")
+                    st.success("Demo storyline processed from Gemini/cache responses.")
             except Exception as exc:
-                st.error(f"Demo stopped: {exc}")
-                st.info("Replay requires cached extraction responses. If the demo is partial, switch to Live and rerun after correcting the issue.")
+                if progress is not None:
+                    progress.empty()
+                for candidate in (staging_db, Path(str(staging_db) + "-wal"),
+                                  Path(str(staging_db) + "-shm"), staging_metadata):
+                    if candidate.exists():
+                        candidate.unlink()
+                st.error(f"Demo stopped; the previous active database was preserved: {exc}")
     confirm_reset = st.checkbox("I understand reset deletes local demo memories")
     if st.button("Reset local database", disabled=not confirm_reset, use_container_width=True):
         _reset_database()

@@ -16,231 +16,521 @@
   "demo_decision_actual_count": 11,
   "demo_decision_correct": 11,
   "demo_decision_accuracy": 1.0,
+  "demo_decision_metric_definition": "Exact match on operation, reason code, target memory IDs, and created memory IDs for the fixed 11-scenario synthetic storyline.",
   "demo_decision_details": [
     {
       "index": 1,
-      "expected": [
-        "ADD",
-        "NO_RELATED_MEMORY"
+      "expected": "ADD / NO_RELATED_MEMORY",
+      "actual": "ADD / NO_RELATED_MEMORY",
+      "expected_targets": [],
+      "actual_targets": [],
+      "expected_created_memory_ids": [
+        "M001"
       ],
-      "actual": [
-        "ADD",
-        "NO_RELATED_MEMORY"
+      "actual_created_memory_ids": [
+        "M001"
       ],
+      "operation_reason_match": true,
+      "targets_match": true,
+      "created_ids_match": true,
       "correct": true
     },
     {
       "index": 2,
-      "expected": [
-        "ADD",
-        "NO_RELATED_MEMORY"
+      "expected": "ADD / NO_RELATED_MEMORY",
+      "actual": "ADD / NO_RELATED_MEMORY",
+      "expected_targets": [],
+      "actual_targets": [],
+      "expected_created_memory_ids": [
+        "M002"
       ],
-      "actual": [
-        "ADD",
-        "NO_RELATED_MEMORY"
+      "actual_created_memory_ids": [
+        "M002"
       ],
+      "operation_reason_match": true,
+      "targets_match": true,
+      "created_ids_match": true,
       "correct": true
     },
     {
       "index": 3,
-      "expected": [
-        "REPLACE",
-        "EXPLICIT_TEMPORAL_UPDATE"
+      "expected": "REPLACE / EXPLICIT_TEMPORAL_UPDATE",
+      "actual": "REPLACE / EXPLICIT_TEMPORAL_UPDATE",
+      "expected_targets": [
+        "M001"
       ],
-      "actual": [
-        "REPLACE",
-        "EXPLICIT_TEMPORAL_UPDATE"
+      "actual_targets": [
+        "M001"
       ],
+      "expected_created_memory_ids": [
+        "M003"
+      ],
+      "actual_created_memory_ids": [
+        "M003"
+      ],
+      "operation_reason_match": true,
+      "targets_match": true,
+      "created_ids_match": true,
       "correct": true
     },
     {
       "index": 4,
-      "expected": [
-        "COEXIST",
-        "DIFFERENT_CONTEXT"
+      "expected": "COEXIST / DIFFERENT_CONTEXT",
+      "actual": "COEXIST / DIFFERENT_CONTEXT",
+      "expected_targets": [
+        "M001",
+        "M003"
       ],
-      "actual": [
-        "COEXIST",
-        "DIFFERENT_CONTEXT"
+      "actual_targets": [
+        "M001",
+        "M003"
       ],
+      "expected_created_memory_ids": [
+        "M004"
+      ],
+      "actual_created_memory_ids": [
+        "M004"
+      ],
+      "operation_reason_match": true,
+      "targets_match": true,
+      "created_ids_match": true,
       "correct": true
     },
     {
       "index": 5,
-      "expected": [
-        "ADD",
-        "NO_RELATED_MEMORY"
+      "expected": "ADD / NO_RELATED_MEMORY",
+      "actual": "ADD / NO_RELATED_MEMORY",
+      "expected_targets": [],
+      "actual_targets": [],
+      "expected_created_memory_ids": [
+        "M005"
       ],
-      "actual": [
-        "ADD",
-        "NO_RELATED_MEMORY"
+      "actual_created_memory_ids": [
+        "M005"
       ],
+      "operation_reason_match": true,
+      "targets_match": true,
+      "created_ids_match": true,
       "correct": true
     },
     {
       "index": 6,
-      "expected": [
-        "MODIFY",
-        "EXPLICIT_CORRECTION"
+      "expected": "MODIFY / EXPLICIT_CORRECTION",
+      "actual": "MODIFY / EXPLICIT_CORRECTION",
+      "expected_targets": [
+        "M005"
       ],
-      "actual": [
-        "MODIFY",
-        "EXPLICIT_CORRECTION"
+      "actual_targets": [
+        "M005"
       ],
+      "expected_created_memory_ids": [
+        "M005"
+      ],
+      "actual_created_memory_ids": [
+        "M005"
+      ],
+      "operation_reason_match": true,
+      "targets_match": true,
+      "created_ids_match": true,
       "correct": true
     },
     {
       "index": 7,
-      "expected": [
-        "ADD",
-        "NO_RELATED_MEMORY"
+      "expected": "ADD / NO_RELATED_MEMORY",
+      "actual": "ADD / NO_RELATED_MEMORY",
+      "expected_targets": [],
+      "actual_targets": [],
+      "expected_created_memory_ids": [
+        "M006"
       ],
-      "actual": [
-        "ADD",
-        "NO_RELATED_MEMORY"
+      "actual_created_memory_ids": [
+        "M006"
       ],
+      "operation_reason_match": true,
+      "targets_match": true,
+      "created_ids_match": true,
       "correct": true
     },
     {
       "index": 8,
-      "expected": [
-        "COEXIST",
-        "CONFLICTING_CLAIMS"
+      "expected": "COEXIST / CONFLICTING_CLAIMS",
+      "actual": "COEXIST / CONFLICTING_CLAIMS",
+      "expected_targets": [
+        "M006"
       ],
-      "actual": [
-        "COEXIST",
-        "CONFLICTING_CLAIMS"
+      "actual_targets": [
+        "M006"
       ],
+      "expected_created_memory_ids": [
+        "M007"
+      ],
+      "actual_created_memory_ids": [
+        "M007"
+      ],
+      "operation_reason_match": true,
+      "targets_match": true,
+      "created_ids_match": true,
       "correct": true
     },
     {
       "index": 9,
-      "expected": [
-        "REJECT",
-        "UNSUPPORTED_HEDGED"
-      ],
-      "actual": [
-        "REJECT",
-        "UNSUPPORTED_HEDGED"
-      ],
+      "expected": "REJECT / UNSUPPORTED_HEDGED",
+      "actual": "REJECT / UNSUPPORTED_HEDGED",
+      "expected_targets": [],
+      "actual_targets": [],
+      "expected_created_memory_ids": [],
+      "actual_created_memory_ids": [],
+      "operation_reason_match": true,
+      "targets_match": true,
+      "created_ids_match": true,
       "correct": true
     },
     {
       "index": 10,
-      "expected": [
-        "REJECT",
-        "DUPLICATE"
+      "expected": "REJECT / DUPLICATE",
+      "actual": "REJECT / DUPLICATE",
+      "expected_targets": [
+        "M003"
       ],
-      "actual": [
-        "REJECT",
-        "DUPLICATE"
+      "actual_targets": [
+        "M003"
       ],
+      "expected_created_memory_ids": [],
+      "actual_created_memory_ids": [],
+      "operation_reason_match": true,
+      "targets_match": true,
+      "created_ids_match": true,
       "correct": true
     },
     {
       "index": 11,
-      "expected": [
-        "COEXIST",
-        "HISTORICAL_BACKFILL"
+      "expected": "COEXIST / HISTORICAL_BACKFILL",
+      "actual": "COEXIST / HISTORICAL_BACKFILL",
+      "expected_targets": [
+        "M001",
+        "M003"
       ],
-      "actual": [
-        "COEXIST",
-        "HISTORICAL_BACKFILL"
+      "actual_targets": [
+        "M001",
+        "M003"
       ],
+      "expected_created_memory_ids": [
+        "M008"
+      ],
+      "actual_created_memory_ids": [
+        "M008"
+      ],
+      "operation_reason_match": true,
+      "targets_match": true,
+      "created_ids_match": true,
       "correct": true
+    }
+  ],
+  "demo_state_check_count": 9,
+  "demo_state_checks_passed": 9,
+  "demo_state_accuracy": 1.0,
+  "demo_state_checks": [
+    {
+      "check": "M001 historical boundary",
+      "passed": true,
+      "detail": {
+        "memory_id": "M001",
+        "value": "Python 3.10",
+        "status": "HISTORICAL",
+        "valid_from": "2026-01",
+        "valid_to": "2026-03",
+        "context": {
+          "environment": "production"
+        },
+        "needs_review": false,
+        "review_reason": null
+      }
+    },
+    {
+      "check": "M002 dependent review flag",
+      "passed": true,
+      "detail": {
+        "memory_id": "M002",
+        "value": "deployed on Server A",
+        "status": "ACTIVE",
+        "valid_from": null,
+        "valid_to": null,
+        "context": {},
+        "needs_review": true,
+        "review_reason": "Dependency M001 changed in event EV003"
+      }
+    },
+    {
+      "check": "M003 current production runtime",
+      "passed": true,
+      "detail": {
+        "memory_id": "M003",
+        "value": "Python 3.12",
+        "status": "ACTIVE",
+        "valid_from": "2026-03",
+        "valid_to": null,
+        "context": {
+          "environment": "production"
+        },
+        "needs_review": false,
+        "review_reason": null
+      }
+    },
+    {
+      "check": "M004 staging runtime",
+      "passed": true,
+      "detail": {
+        "memory_id": "M004",
+        "value": "Python 3.11",
+        "status": "ACTIVE",
+        "valid_from": null,
+        "valid_to": null,
+        "context": {
+          "environment": "staging"
+        },
+        "needs_review": false,
+        "review_reason": null
+      }
+    },
+    {
+      "check": "M005 explicit correction and version",
+      "passed": true,
+      "detail": {
+        "memory_id": "M005",
+        "value": "Mumbai Data Centre 2",
+        "status": "ACTIVE",
+        "valid_from": null,
+        "valid_to": null,
+        "context": {},
+        "needs_review": false,
+        "review_reason": null
+      }
+    },
+    {
+      "check": "M006 and M007 disputed",
+      "passed": true,
+      "detail": {
+        "M006": {
+          "memory_id": "M006",
+          "value": "Python 3.9",
+          "status": "DISPUTED",
+          "valid_from": null,
+          "valid_to": null,
+          "context": {},
+          "needs_review": false,
+          "review_reason": null
+        },
+        "M007": {
+          "memory_id": "M007",
+          "value": "Python 3.11",
+          "status": "DISPUTED",
+          "valid_from": null,
+          "valid_to": null,
+          "context": {},
+          "needs_review": false,
+          "review_reason": null
+        }
+      }
+    },
+    {
+      "check": "M008 historical backfill",
+      "passed": true,
+      "detail": {
+        "memory_id": "M008",
+        "value": "Python 3.9",
+        "status": "HISTORICAL",
+        "valid_from": "2025",
+        "valid_to": "2026-01",
+        "context": {
+          "environment": "production"
+        },
+        "needs_review": false,
+        "review_reason": null
+      }
+    },
+    {
+      "check": "Payment Service dependency",
+      "passed": true,
+      "detail": "M002 -> M001 DEPENDS_ON"
+    },
+    {
+      "check": "Duplicate provenance merged",
+      "passed": true,
+      "detail": "D10 support source attached to M003"
     }
   ],
   "question_count": 9,
   "memorymesh_correct": 9,
   "memorymesh_question_accuracy": 1.0,
-  "baseline_correct": 2,
-  "baseline_question_accuracy": 0.2222222222222222,
-  "memorymesh_answer_latency_median_ms": 0.7536000048276037,
-  "memorymesh_answer_latency_p95_ms": 0.9605000086594373,
+  "question_metric_definition": "Exact match on expected answer status, memory ID(s), expected value(s), required context, and as-of validity for this nine-question hand-labelled set.",
+  "baseline_correct": 1,
+  "baseline_question_accuracy": 0.1111111111111111,
+  "baseline_metric_definition": "Value-only exact-match comparator on the same nine question prompts. The append-only baseline returns one fuzzy-matched value and has no structured status, temporal validity, context filtering, or explicit abstention semantics; interpret this as a simple reference, not an equivalent structured-answer score.",
+  "memorymesh_answer_latency_median_ms": 0.7812000112608075,
+  "memorymesh_answer_latency_p95_ms": 2.1708999993279576,
+  "memorymesh_answer_latency_max_ms": 2.1708999993279576,
+  "memorymesh_answer_latency_sample_count": 9,
+  "latency_percentile_method": "nearest_rank; for n=9 p95 equals the maximum observed sample and is not a stable population-tail estimate",
   "llm_live_telemetry": {
     "prompt_tokens": 0,
     "output_tokens": 0,
     "live_call_count": 0,
     "live_latency_median_ms": null,
-    "live_latency_p95_ms": null
+    "live_latency_p95_ms": null,
+    "live_latency_sample_count": 0
   },
   "details": [
     {
       "question": "What Python version does Server A run in production now?",
       "expected": "Python 3.12",
+      "expected_status": "CURRENT",
+      "expected_memory_ids": [
+        "M003"
+      ],
       "actual_status": "CURRENT",
       "actual": [
         "Python 3.12"
       ],
+      "actual_memory_ids": [
+        "M003"
+      ],
+      "status_match": true,
+      "memory_ids_match": true,
       "correct": true
     },
     {
       "question": "What Python version did Server A run in production in February 2026?",
       "expected": "Python 3.10",
+      "expected_status": "HISTORICAL",
+      "expected_memory_ids": [
+        "M001"
+      ],
       "actual_status": "HISTORICAL",
       "actual": [
         "Python 3.10"
       ],
+      "actual_memory_ids": [
+        "M001"
+      ],
+      "status_match": true,
+      "memory_ids_match": true,
       "correct": true
     },
     {
       "question": "What Python version does Server A run in staging?",
       "expected": "Python 3.11",
+      "expected_status": "CURRENT",
+      "expected_memory_ids": [
+        "M004"
+      ],
       "actual_status": "CURRENT",
       "actual": [
         "Python 3.11"
       ],
+      "actual_memory_ids": [
+        "M004"
+      ],
+      "status_match": true,
+      "memory_ids_match": true,
       "correct": true
     },
     {
       "question": "What Python version does Server B run?",
       "expected": "DISPUTED",
+      "expected_status": "DISPUTED",
+      "expected_memory_ids": [
+        "M006",
+        "M007"
+      ],
       "actual_status": "DISPUTED",
       "actual": [
         "Python 3.9",
         "Python 3.11"
       ],
+      "actual_memory_ids": [
+        "M006",
+        "M007"
+      ],
+      "status_match": true,
+      "memory_ids_match": true,
       "correct": true
     },
     {
       "question": "Where is Server A located?",
       "expected": "Mumbai Data Centre 2",
+      "expected_status": "CURRENT",
+      "expected_memory_ids": [
+        "M005"
+      ],
       "actual_status": "CURRENT",
       "actual": [
         "Mumbai Data Centre 2"
       ],
+      "actual_memory_ids": [
+        "M005"
+      ],
+      "status_match": true,
+      "memory_ids_match": true,
       "correct": true
     },
     {
       "question": "How much disk space does Server A have?",
       "expected": "UNKNOWN",
+      "expected_status": "UNKNOWN",
+      "expected_memory_ids": [],
       "actual_status": "UNKNOWN",
       "actual": [],
+      "actual_memory_ids": [],
+      "status_match": true,
+      "memory_ids_match": true,
       "correct": true
     },
     {
       "question": "What Python version did Server A run in production in 2025?",
       "expected": "Python 3.9",
+      "expected_status": "HISTORICAL",
+      "expected_memory_ids": [
+        "M008"
+      ],
       "actual_status": "HISTORICAL",
       "actual": [
         "Python 3.9"
       ],
+      "actual_memory_ids": [
+        "M008"
+      ],
+      "status_match": true,
+      "memory_ids_match": true,
       "correct": true
     },
     {
       "question": "Which memories need review?",
       "expected": "M002",
+      "expected_status": "NEEDS_REVIEW",
+      "expected_memory_ids": [
+        "M002"
+      ],
       "actual_status": "NEEDS_REVIEW",
       "actual": [
         "deployed on Server A"
       ],
+      "actual_memory_ids": [
+        "M002"
+      ],
+      "status_match": true,
+      "memory_ids_match": true,
       "correct": true
     },
     {
       "question": "What Python version did Server A run in production in 2024?",
       "expected": "UNKNOWN",
+      "expected_status": "UNKNOWN",
+      "expected_memory_ids": [],
       "actual_status": "UNKNOWN",
       "actual": [],
+      "actual_memory_ids": [],
+      "status_match": true,
+      "memory_ids_match": true,
       "correct": true
     }
   ]

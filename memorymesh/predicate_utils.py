@@ -1,23 +1,18 @@
-"""Deterministic predicate alias normalization shared by extraction and retrieval."""
+"""Conservative predicate normalization shared by extraction and retrieval."""
 from __future__ import annotations
 
-# These groups are deliberately small and domain-neutral. They help map common
-# natural-language/LLM labels onto predicates already used by the memory store.
+# Only semantically narrow aliases are grouped. Generic verbs such as "uses"
+# and "running" intentionally stay independent: they can describe many domains.
 PREDICATE_ALIAS_GROUPS = (
-    {"runtime_version", "runtime", "python_version", "runs", "uses", "running"},
-    {"location", "located_in", "is_located_in", "located", "site"},
+    {"runtime_version", "runtime", "python_version", "interpreter_version", "runs"},
+    {"location", "located_in", "is_located_in", "located"},
     {"deployment", "deployed_on", "deployed_to", "hosted_on", "hosting"},
     {"disk_space", "storage", "disk_capacity", "available_storage"},
 )
 
 
 def canonical_predicate(candidate: str | None, known_predicates: list[str] | None = None) -> str | None:
-    """Return an exact known predicate when an alias group identifies one.
-
-    Exact matches always win. If several known predicates belong to the same
-    alias group, preserve the first one supplied by the database query.
-    Unknown predicates are left unchanged rather than guessed.
-    """
+    """Return exact/cautiously aliased known predicate, otherwise preserve input."""
     if candidate is None:
         return None
     candidate_clean = str(candidate).strip()
@@ -30,7 +25,11 @@ def canonical_predicate(candidate: str | None, known_predicates: list[str] | Non
             return item
     for group in PREDICATE_ALIAS_GROUPS:
         if folded in group:
-            for item in known:
-                if item.casefold() in group:
-                    return item
+            matches = [item for item in known if item.casefold() in group]
+            # Ambiguous if the store contains multiple canonical members. Do not
+            # let row order choose which meaning the caller intended.
+            if len(matches) == 1:
+                return matches[0]
+            if len(matches) > 1:
+                return candidate_clean
     return candidate_clean
